@@ -19,3 +19,19 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t fairwayforecast .
+      - name: Start the container and request a forecast
+        run: |
+          docker run -d --name api -p 8000:8000 fairwayforecast
+          curl --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors --fail http://127.0.0.1:8000/health
+          curl --silent --show-error --fail-with-body http://127.0.0.1:8000/forecast \
+            -H 'Content-Type: application/json' \
+            -d '{"date": "2024-01-01", "holiday": true, "event": false, "fcst_temperature": 3, "fcst_humidity": 55, "fcst_windy": false, "fcst_outlook": "sunny", "next_days_holiday": [false, false]}'
+      - name: Show server logs
+        if: failure()
+        run: docker logs api

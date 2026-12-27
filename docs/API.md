@@ -4,6 +4,15 @@ Predicts how crowded the course will be on one day, from 0 (empty) to 1 (full).
 
 The code is in [src/fairwayforecast/api/](../src/fairwayforecast/api/).
 
+## Run with Docker
+
+The image trains and promotes its own model while it builds, so it needs none of the setup below.
+
+```bash
+docker build -t fairwayforecast .
+docker run --rm -p 8000:8000 fairwayforecast
+```
+
 ## Start the server
 
 Run everything from the project root.

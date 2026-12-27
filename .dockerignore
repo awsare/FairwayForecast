@@ -1,0 +1,12 @@
+# Leave everything out, then allow only what the Dockerfile copies.
+# This keeps data-generation/, data/eval/, .venv and your local mlflow.db out of the image.
+*
+!pyproject.toml
+!uv.lock
+!src
+!scripts
+!configs
+!data/raw
+
+**/__pycache__
+**/.DS_Store
