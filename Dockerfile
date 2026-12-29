@@ -19,6 +19,8 @@ COPY data/raw data/raw
 RUN uv sync --locked --no-dev
 ENV PATH="/app/.venv/bin:$PATH"
 
+ENV OMP_NUM_THREADS=1 LOKY_MAX_CPU_COUNT=1 GIT_PYTHON_REFRESH=quiet
+
 # Train, register and promote the model
 RUN python scripts/prepare.py \
     && python scripts/backtest.py \
