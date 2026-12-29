@@ -2,9 +2,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from fairwayforecast.api.forecast import get_history, get_model, request_features
+from fairwayforecast.api.forecast import get_history, get_model, get_model_version, request_features
 from fairwayforecast.api.main import app
-from fairwayforecast.api.schemas import ForecastRequest
+from fairwayforecast.api.schemas import EXAMPLE_REQUEST, ForecastRequest
 from fairwayforecast.features import build_features
 
 
@@ -30,10 +30,21 @@ def body(date, holidays=()):
             'next_days_holiday': [1 in holidays, 2 in holidays]}
 
 
-def test_health():
-    response = TestClient(app).get('/health')
+def test_health(client):
+    app.dependency_overrides[get_model_version] = lambda: '3'
+    response = client.get('/health')
     assert response.status_code == 200
-    assert response.json() == {'status': 'ok'}
+    assert response.json() == {'status': 'ok', 'model_version': '3'}
+
+
+def test_root_redirects_to_docs(client):
+    response = client.get('/', follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers['location'] == '/docs'
+
+
+def test_example_request_works(client):
+    assert client.post('/forecast', json=EXAMPLE_REQUEST).status_code == 200
 
 
 # 2024-01-01 is a Monday, the day after the history ends

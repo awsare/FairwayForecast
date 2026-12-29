@@ -37,16 +37,20 @@ uv run python scripts/promote.py
 
 The server loads the model on the first forecast request. Restart it after promoting a new version.
 
+## GET /
+
+Redirects to the interactive docs at `/docs`.
+
 ## GET /health
 
-Checks that the server is up. It does not check that the model loads.
+Checks that the server is up and reports the production model's registry version (`null` if none is registered). It does not check that the model loads.
 
 ```bash
 curl http://127.0.0.1:8000/health
 ```
 
 ```json
-{"status": "ok"}
+{"status": "ok", "model_version": "1"}
 ```
 
 ## POST /forecast

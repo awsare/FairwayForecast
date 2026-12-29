@@ -8,7 +8,10 @@ from fairwayforecast.clean import clean, encode_raw, fix_units
 from fairwayforecast.features import build_features
 from fairwayforecast.paths import RAW, ROOT
 
-MODEL_URI = 'models:/course-demand@production'
+MODEL_NAME = 'course-demand'
+MODEL_ALIAS = 'production'
+MODEL_URI = f'models:/{MODEL_NAME}@{MODEL_ALIAS}'
+REGISTRY = ROOT / 'mlflow.db'
 MIN_HISTORY = 28  # days, the longest rolling window
 
 
@@ -23,8 +26,17 @@ def get_history():
 @lru_cache
 def get_model():
     """The production model, loaded once. Restart the server after a promotion."""
-    mlflow.set_tracking_uri(f"sqlite:///{ROOT / 'mlflow.db'}")
+    mlflow.set_tracking_uri(f'sqlite:///{REGISTRY}')
     return mlflow.sklearn.load_model(MODEL_URI)
+
+
+@lru_cache
+def get_model_version():
+    """Registry version behind the production alias, or None if nothing has been registered."""
+    if not REGISTRY.exists():
+        return None
+    client = mlflow.MlflowClient(tracking_uri=f'sqlite:///{REGISTRY}')
+    return str(client.get_model_version_by_alias(MODEL_NAME, MODEL_ALIAS).version)
 
 
 def request_features(request, history):

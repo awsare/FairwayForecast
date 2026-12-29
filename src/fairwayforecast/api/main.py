@@ -1,15 +1,28 @@
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 
-from fairwayforecast.api.forecast import get_history, get_model, request_features
+from fairwayforecast.api.forecast import get_history, get_model, get_model_version, request_features
 from fairwayforecast.api.schemas import ForecastRequest, ForecastResponse
 
-app = FastAPI()
+app = FastAPI(
+    title="FairwayForecast",
+    description="Forecasts how crowded a golf course will be on a given day, "
+                "as a share of capacity from 0 to 1.",
+    version="0.1.0",
+)
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/docs")
+
 
 @app.get("/health")
-def health():
-    return {"status": "ok"}
+def health(model_version: Annotated[str | None, Depends(get_model_version)]):
+    """Whether the service is up, and which model version it serves."""
+    return {"status": "ok", "model_version": model_version}
 
 
 @app.post("/forecast")
