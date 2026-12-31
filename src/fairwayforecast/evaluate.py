@@ -44,3 +44,11 @@ def print_cv_scores(name, mae, r2, rmse=None):
     if rmse is not None:
         print(name, 'RMSE per fold:', [round(m, 4) for m in rmse])
         print(name, 'mean RMSE:', round(sum(rmse) / len(rmse), 4))
+
+
+def difference_interval(diff, block=7, n=10_000):
+    """95% interval for the mean of diff, resampling whole weeks because nearby days are related."""
+    blocks = [diff[i:i + block] for i in range(0, len(diff), block)]
+    sums, sizes = np.array([b.sum() for b in blocks]), np.array([len(b) for b in blocks])
+    picks = np.random.default_rng(42).integers(len(blocks), size=(n, len(blocks)))
+    return np.percentile(sums[picks].sum(axis=1) / sizes[picks].sum(axis=1), [2.5, 97.5])

@@ -14,6 +14,7 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 
 from fairwayforecast.api.forecast import get_history
+from fairwayforecast.evaluate import difference_interval
 from fairwayforecast.models import load_params
 from fairwayforecast.paths import PROCESSED, ROOT
 from fairwayforecast.replay import MODEL, replay
@@ -21,15 +22,6 @@ from fairwayforecast.replay import MODEL, replay
 LOG = PROCESSED / 'replay_2023.csv'
 RUNS = {'frozen': False, 'monthly': True}  # name -> retrain?
 NEW_YEAR_2024 = {pd.Timestamp('2024-01-01'): 1}  # known in advance, needed to forecast Dec 30 and 31
-
-
-def difference_interval(diff, block=7, n=10_000):
-    """95% interval for the mean of diff, resampling whole weeks because nearby days are related."""
-    blocks = [diff[i:i + block] for i in range(0, len(diff), block)]
-    sums, sizes = np.array([b.sum() for b in blocks]), np.array([len(b) for b in blocks])
-    picks = np.random.default_rng(42).integers(len(blocks), size=(n, len(blocks)))
-    return np.percentile(sums[picks].sum(axis=1) / sizes[picks].sum(axis=1), [2.5, 97.5])
-
 
 mlflow.set_tracking_uri(f"sqlite:///{ROOT / 'mlflow.db'}")
 mlflow.set_experiment('replay')
