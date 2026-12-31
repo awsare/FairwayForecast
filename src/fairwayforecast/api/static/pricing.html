@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fairway Forecast</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<!-- media="print" until loaded, so a slow font never holds up the page -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
 <style>
 :root {
   color-scheme: light dark;
@@ -34,6 +35,14 @@ h1 { font-size: 20px; font-weight: 700; margin: 0; }
 .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 24px; }
 .soft { color: var(--soft); }
 [hidden] { display: none !important; }
+
+main { position: relative; }
+main.loading { min-height: 60vh; }
+main.loading > :not(#loading) { visibility: hidden; }
+#loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-size: 20px; font-weight: 600; animation: appear .2s .15s backwards; }
+#loading i { width: 48px; height: 48px; border: 4px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: turn .8s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@keyframes appear { from { opacity: 0; } }
 
 .day { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 320px)); align-items: end; gap: 24px 48px; margin: 32px 0; }
 .step { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 600; }
@@ -101,7 +110,7 @@ dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
   #price { font-size: 96px; margin-top: 24px; }
   #calendar { grid-template-columns: 24px repeat(12, minmax(0, 1fr)); grid-auto-rows: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -126,7 +135,8 @@ dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
   <div id="error" role="alert" hidden></div>
 </header>
 
-<main>
+<main class="loading">
+  <div id="loading" role="status"><i></i>Loading prices</div>
   <section class="day" aria-label="Selected day">
     <div>
       <div class="step">
@@ -189,7 +199,7 @@ async function getJSON(url) {
   if (!response.ok) throw new Error("The server couldn't load the prices.");
   return response.json();
 }
-const fail = error => { $('error').textContent = error.message; $('error').hidden = false; };
+const fail = error => { $('error').textContent = error.message; $('error').hidden = false; $('loading').hidden = true; };
 
 /* assumptions */
 function describe() {
@@ -200,6 +210,7 @@ function describe() {
 }
 
 async function update() {
+  if (!days.length) return;
   const run = ++compareRun;
   try {
     const result = await getJSON('/pricing/compare?' + query());
@@ -207,6 +218,7 @@ async function update() {
     s = Object.fromEntries(result.map(r => [r.name, r]));
     $('error').hidden = true;
     paint(); showDay();
+    document.querySelector('main').classList.remove('loading'); $('loading').hidden = true;
   } catch (error) { if (run === compareRun) fail(error); }
 }
 
