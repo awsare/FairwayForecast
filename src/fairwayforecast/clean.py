@@ -8,6 +8,7 @@ MONTH_TO_INT = {m: i + 1 for i, m in enumerate(
 
 MAX_GAP = 2  # longest gap (in days) that is filled instead of left blank
 CLOSURE = ('2020-04-08', '2020-05-25')  # COVID closure, inclusive
+AFTER_TRAINING_HOLIDAY = (1, 1)  # 2023-01-01 and 02, the two days after the training data, are holidays
 SENSOR_OUTAGE = ('2018-07-10', '2018-07-18')  # actual weather is blank, inclusive
 
 CATEGORICAL_COLS = ['Outlook', 'Fcst_Outlook', 'Windy', 'Fcst_Windy']

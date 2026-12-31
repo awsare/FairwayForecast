@@ -13,7 +13,19 @@ def one_hot_outlook(s):
     return dummies.where(s.notna())
 
 
-def build_features(df):
+def build_features(df, next_days_holiday=()):
+    """Model features for each day of df, one row per day.
+
+    next_days_holiday says whether each day right after df is a holiday. Those are known in advance, and
+    without the next two, the last days of df can miss that they are a holiday eve, long weekend or bridge day."""
+    n = len(df)
+    if len(next_days_holiday):
+        after = pd.DataFrame({'Date': pd.date_range(df['Date'].max(), periods=len(next_days_holiday) + 1)[1:],
+                              'Holiday': [int(h) for h in next_days_holiday], 'Event': 0})
+        after['Weekday'] = after['Date'].dt.day_of_week
+        after['Month'] = after['Date'].dt.month
+        df = pd.concat([df, after], ignore_index=True)
+
     df = df.drop(columns=TO_DROP)
     df = pd.concat([df.drop(columns='Fcst_Outlook'), one_hot_outlook(df['Fcst_Outlook'])], axis=1)
 
@@ -39,4 +51,4 @@ def build_features(df):
     md = df['Date'].dt.month * 100 + df['Date'].dt.day
     df['golden_week'] = md.between(429, 505)
 
-    return df
+    return df.iloc[:n]

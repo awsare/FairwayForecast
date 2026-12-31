@@ -3,6 +3,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from fairwayforecast.api.forecast import get_history
+from fairwayforecast.clean import AFTER_TRAINING_HOLIDAY
 from fairwayforecast.features import build_features
 
 SAME_DAY_COLS = ['Temperature', 'Humidity', 'Windy', 'Outlook', 'Crowdedness']  # unknown until the day is over
@@ -76,3 +78,11 @@ def test_same_columns_when_an_outlook_is_absent(make_clean):
     all_sunny = make_clean('2021-06-01', 20)
     mixed = all_sunny.assign(Fcst_Outlook=['sunny', 'overcast', 'rainy', 'snow'] * 5)
     assert list(build_features(all_sunny).columns) == list(build_features(mixed).columns)
+
+
+def test_last_training_days_see_the_holidays_after_them(cleaned):
+    """The training features match ones built from the full history, where 2023 follows."""
+    trained = build_features(cleaned, AFTER_TRAINING_HOLIDAY)
+    full = build_features(get_history()).iloc[:len(cleaned)]
+    pd.testing.assert_frame_equal(trained, full, check_dtype=False)
+    assert trained.iloc[-1][['holiday_eve', 'long_weekend']].all()  # Saturday 2022-12-31

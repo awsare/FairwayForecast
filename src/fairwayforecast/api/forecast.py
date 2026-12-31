@@ -50,12 +50,11 @@ def request_features(request, history):
     target = {'Date': date, 'Holiday': int(request.holiday), 'Event': int(request.event),
               'Fcst_Temperature': request.fcst_temperature, 'Fcst_Humidity': request.fcst_humidity,
               'Fcst_Windy': float(request.fcst_windy), 'Fcst_Outlook': request.fcst_outlook}
-    upcoming = [{'Date': date + pd.Timedelta(days=i), 'Holiday': int(holiday), 'Event': 0}
-                for i, holiday in enumerate(request.next_days_holiday, start=1)]
 
-    new = pd.DataFrame([target, *upcoming])
+    new = pd.DataFrame([target])
     new['Weekday'] = new['Date'].dt.day_of_week
     new['Month'] = new['Date'].dt.month
 
-    features = build_features(pd.concat([history[history['Date'] < date], new], ignore_index=True))
+    features = build_features(pd.concat([history[history['Date'] < date], new], ignore_index=True),
+                              request.next_days_holiday)
     return features[features['Date'] == date]

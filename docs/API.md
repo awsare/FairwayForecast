@@ -104,7 +104,7 @@ curl -X POST http://127.0.0.1:8000/forecast \
 ```
 
 ```json
-{"date": "2024-01-01", "predicted_crowdedness": 0.807, "holiday_eve": true, "long_weekend": true, "bridge_day": false}
+{"date": "2024-01-01", "predicted_crowdedness": 0.818, "holiday_eve": true, "long_weekend": true, "bridge_day": false}
 ```
 
 ### A rainy weekday, from Python
@@ -129,7 +129,7 @@ print(response.json())
 ```
 
 ```text
-{'date': '2023-06-14', 'predicted_crowdedness': 0.654, 'holiday_eve': False, 'long_weekend': False, 'bridge_day': False}
+{'date': '2023-06-14', 'predicted_crowdedness': 0.648, 'holiday_eve': False, 'long_weekend': False, 'bridge_day': False}
 ```
 
 The `predicted_crowdedness` values in these examples are rounded, and will change when a new model is promoted.
