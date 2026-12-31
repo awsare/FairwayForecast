@@ -8,6 +8,7 @@ from fairwayforecast.features import build_features
 from fairwayforecast.models import TARGET, fit_and_predict
 
 MODEL = 'Gradient boosting'  # what register.py puts in production
+NEW_YEAR_2024 = {pd.Timestamp('2024-01-01'): 1}  # known in advance, needed to forecast Dec 30 and 31
 
 
 def daily_request(history, date, holidays_after):

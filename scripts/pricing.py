@@ -4,7 +4,8 @@ The data has no prices, so the revenue here is a simulation, not evidence of wha
 golfers would pay. Each day's price is set from the forecast made the evening
 before, by the model trained on 2014 to 2022. Revenue is then scored on the demand
 that turned up, which the pricing rule never sees. Daily prices go to
-data/processed/pricing_2023.csv.
+data/processed/pricing_2023.csv, and the forecasts and demand behind the /pricing
+page to src/fairwayforecast/api/data/days_2023.csv, which is committed.
 
 Usage: python scripts/pricing.py
 """
@@ -12,14 +13,14 @@ import numpy as np
 import pandas as pd
 
 from fairwayforecast.api.forecast import get_history
+from fairwayforecast.api.pricing import DAYS
 from fairwayforecast.evaluate import difference_interval
 from fairwayforecast.models import TARGET, load_params
 from fairwayforecast.paths import EVAL, PROCESSED, ROOT
-from fairwayforecast.pricing import BASE_PRICE, SimulatedDemand, best_price, best_single_price, revenue
-from fairwayforecast.replay import MODEL, replay
+from fairwayforecast.pricing import BASE_PRICE, SimulatedDemand, compare_strategies
+from fairwayforecast.replay import MODEL, NEW_YEAR_2024, replay
 
 LOG = PROCESSED / 'pricing_2023.csv'
-NEW_YEAR_2024 = {pd.Timestamp('2024-01-01'): 1}  # known in advance, needed to forecast Dec 30 and 31
 ELASTICITIES = [-0.5, -0.8, -1.0, -1.2, -1.5, -2.0]
 
 history = get_history()
@@ -35,17 +36,6 @@ days['demand'] = days['latent_demand'].where(~days['private_event'], days['actua
 average_demand = history.loc[history['Date'] < dates.iloc[0], TARGET].mean()
 
 
-def compare(response):
-    """Daily price and revenue for each strategy."""
-    demand = days['demand'].to_numpy()
-    prices = {'fixed': np.full(len(days), BASE_PRICE),
-              'best_single': np.full(len(days), best_single_price(demand, response)),  # chosen in hindsight
-              'forecast': best_price(days['pred'], response),
-              'perfect': best_price(demand, response)}  # the ceiling: demand known in advance
-    return (pd.DataFrame(prices, index=days.index),
-            pd.DataFrame({name: revenue(p, demand, response) for name, p in prices.items()}, index=days.index))
-
-
 def gain(earned, over):
     """Percent more revenue from forecast pricing than from another strategy, with a 95% interval."""
     diff = (earned['forecast'] - earned[over]).to_numpy()
@@ -54,7 +44,7 @@ def gain(earned, over):
 
 
 response = SimulatedDemand(average_demand)
-prices, earned = compare(response)
+prices, earned = compare_strategies(days, response)
 print(f'SIMULATED price response: elasticity {response.elasticity} at ${BASE_PRICE} on an average day '
       f'(demand {average_demand:.3f})\n')
 print(pd.DataFrame({'mean price': prices.mean(), 'lowest': prices.min(), 'highest': prices.max(),
@@ -68,7 +58,7 @@ print('days at $%d either way: %d' % (BASE_PRICE, (prices['forecast'] == BASE_PR
 rows = []
 for same_every_day in (False, True):
     for elasticity in ELASTICITIES:
-        p, e = compare(SimulatedDemand(average_demand, elasticity, same_every_day))
+        p, e = compare_strategies(days, SimulatedDemand(average_demand, elasticity, same_every_day))
         rows.append({'loses the same': 'share' if same_every_day else 'golfers', 'elasticity': elasticity,
                      'best single price': p['best_single'].iloc[0], 'mean forecast price': p['forecast'].mean(),
                      'vs fixed %': gain(e, 'fixed')[0], 'vs best single %': gain(e, 'best_single')[0],
@@ -79,4 +69,6 @@ print(pd.DataFrame(rows).round(2).to_string(index=False))
 
 log = days[['Date', 'pred', 'demand']].join(prices.add_prefix('price_')).join(earned.add_prefix('revenue_'))
 log.to_csv(LOG, index=False)
+days[['Date', 'pred', 'demand', 'private_event']].to_csv(DAYS, index=False, float_format='%.6f')
 print('\nlog:', LOG.relative_to(ROOT))
+print('page data:', DAYS.relative_to(ROOT))

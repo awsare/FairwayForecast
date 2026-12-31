@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fairway pricing</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #141414);
+  --ink: light-dark(#111111, #f2f2f2);
+  --soft: light-dark(#666666, #a3a3a3);
+  --line: light-dark(#dddddd, #333333);
+  /* a day's revenue against the usual price: lost most to gained most */
+  --l3: light-dark(#b8402a, #e8866d);
+  --l2: light-dark(#f0ab9b, #84483a);
+  --l1: light-dark(#fae0d9, #45302b);
+  --even: light-dark(#e4e4e4, #3a3a3a);
+  --g1: light-dark(#9adcc9, #17503f);
+  --g2: light-dark(#36a88a, #2b9476);
+  --g3: light-dark(#005a44, #7ce8c6);
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0 auto; max-width: 1360px; padding: 24px max(4vw, 16px) 32px; background: var(--bg); color: var(--ink); font: 16px/1.4 Archivo, system-ui, sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: var(--bg); border: 1px solid var(--ink); border-radius: 4px; min-height: 44px; padding: 0 16px; }
+button:disabled { opacity: .35; cursor: default; }
+[aria-pressed=true], [aria-expanded=true] { background: var(--ink); color: var(--bg); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--ink); }
+h1 { font-size: 20px; font-weight: 700; margin: 0; }
+.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 24px; }
+.soft { color: var(--soft); }
+[hidden] { display: none !important; }
+
+.day { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 320px)); align-items: end; gap: 24px 48px; margin: 32px 0; }
+.step { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 600; }
+.step button { width: 44px; padding: 0; }
+.step span { min-width: 7em; text-align: center; }
+#price { font-size: 112px; font-weight: 800; font-stretch: 78%; line-height: .8; letter-spacing: -.03em; margin: 32px 0 8px; }
+dl { margin: 0; }
+dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+dl div:last-child { border: 0; padding-bottom: 0; }
+dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.seg { display: flex; }
+.seg button { flex: 1; padding: 0 4px; border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.label { display: flex; justify-content: space-between; gap: 16px; font-weight: 600; }
+
+#panel { border: 1px solid var(--ink); border-radius: 8px; padding: 24px; margin-top: 16px; }
+.controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 32px; }
+.controls .seg { margin-top: 4px; }
+#panel p { margin: 16px 0 0; }
+
+#calendar { position: relative; display: grid; gap: 3px; grid-template-columns: 36px repeat(37, minmax(0, 1fr)); grid-auto-rows: clamp(24px, 4.2vh, 38px); }
+#calendar button { border: 0; border-radius: 2px; min-height: 0; padding: 0; transition: background .15s; }
+#calendar button:hover { outline: 2px solid var(--ink); outline-offset: 0; }
+#calendar button[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: 1px; z-index: 1; }
+#calendar span { align-self: center; font-size: 14px; color: var(--soft); }
+#calendar .letter { text-align: center; font-size: 13px; }
+#tip { position: absolute; z-index: 2; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 4px; padding: 6px 10px; white-space: nowrap; }
+
+.foot { margin-top: 24px; }
+.key { display: flex; align-items: center; gap: 3px; }
+.key i { width: 24px; height: 16px; }
+.key span:first-child { margin-right: 6px; }
+.key span:last-child { margin-left: 6px; }
+.gains { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.gains b { font-size: 24px; margin-right: 6px; }
+#error { background: var(--ink); color: var(--bg); border-radius: 4px; padding: 12px 16px; margin: 16px 0 0; }
+
+@media (max-width: 960px) {
+  .day { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day > div { grid-column: 1 / -1; }
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .day, .controls { grid-template-columns: minmax(0, 1fr); }
+  .day { margin: 24px 0; }
+  header .row { flex-wrap: nowrap; }
+  #toggle { flex: none; }
+  .step { justify-content: space-between; }
+  #price { font-size: 96px; margin-top: 24px; }
+  #calendar { grid-template-columns: 24px repeat(12, minmax(0, 1fr)); grid-auto-rows: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Golf course prices, set by forecast</h1>
+    <button type="button" id="toggle" aria-expanded="false" aria-controls="panel">Assumptions</button>
+  </div>
+  <form id="panel" hidden>
+    <div class="controls">
+      <div><label class="label" for="elasticity">10% dearer <output id="elasticity-out"></output></label>
+        <input type="range" id="elasticity" min="0.3" max="2.5" step="0.1" value="1"></div>
+      <div role="group" aria-labelledby="shape-label"><div class="label" id="shape-label">Each $1 more loses the same</div>
+        <div class="seg" id="shape"><button type="button" value="false">Number</button><button type="button" value="true">Share</button></div></div>
+      <div><label class="label" for="base">Usual price <output id="base-out"></output></label>
+        <input type="range" id="base" min="20" max="150" step="5" value="50"></div>
+      <div><label class="label" for="spread">Price limits <output id="spread-out"></output></label>
+        <input type="range" id="spread" min="5" max="50" step="5" value="30"></div>
+    </div>
+    <p class="soft">The data has no prices, so how golfers react is assumed.</p>
+  </form>
+  <div id="error" role="alert" hidden></div>
+</header>
+
+<main>
+  <section class="day" aria-label="Selected day">
+    <div>
+      <div class="step">
+        <button type="button" id="prev" aria-label="Previous day">←</button>
+        <span id="date"></span>
+        <button type="button" id="next" aria-label="Next day">→</button>
+      </div>
+      <div id="price" aria-live="polite"></div>
+    </div>
+    <dl id="inputs"></dl>
+    <dl id="facts"></dl>
+  </section>
+
+  <section id="calendar" aria-label="Revenue gained or lost each day of 2023. Use the arrow keys to move between days."></section>
+
+  <div class="row foot">
+    <div class="key" id="key"></div>
+    <div class="gains" id="gains" aria-live="polite"></div>
+    <span class="soft">Simulated</span>
+  </div>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const narrow = matchMedia('(max-width: 700px)');
+const START = {elasticity: '1', base: '50', spread: '30'};
+let days = [], cells = [], s = null, share = false, picked = 0;
+let compareRun = 0, timer;
+
+const add = (parent, tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  parent.append(node);
+  return node;
+};
+const pct = v => Math.round(v * 100) + '%';
+const gain = v => {
+  const n = Math.round(v * 1000) / 10;
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1) + '%';
+};
+const name = i => new Date(days[i].request.date + 'T12:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+const extra = i => s.forecast.revenue[i] / s.fixed.revenue[i] - 1;
+const shade = v => {                                                  // steps at 0, 1% and 5%
+  const n = Math.round(v * 1000) / 10, size = Math.abs(n);
+  return n === 0 ? 'even' : (n < 0 ? 'l' : 'g') + (size < 1 ? 1 : size < 5 ? 2 : 3);
+};
+const usual = () => +$('base').value;
+const limits = () => {
+  const edge = sign => +(usual() * (1 + sign * $('spread').value / 100)).toFixed(6);
+  return [Math.ceil(edge(-1)), Math.floor(edge(1))];
+};
+const query = () => new URLSearchParams({elasticity: -$('elasticity').value, same_every_day: share, base_price: usual(), spread: $('spread').value / 100});
+
+async function getJSON(url) {
+  let response;
+  try { response = await fetch(url); } catch { throw new Error("Can't reach the server."); }
+  if (!response.ok) throw new Error("The server couldn't load the prices.");
+  return response.json();
+}
+const fail = error => { $('error').textContent = error.message; $('error').hidden = false; };
+
+/* assumptions */
+function describe() {
+  $('elasticity-out').textContent = Math.round($('elasticity').value * 10) + '% fewer golfers';
+  $('base-out').textContent = '$' + usual();
+  $('spread-out').textContent = limits().map(p => '$' + p).join(' to ');
+  for (const b of $('shape').children) b.setAttribute('aria-pressed', (b.value === 'true') === share);
+}
+
+async function update() {
+  const run = ++compareRun;
+  try {
+    const result = await getJSON('/pricing/compare?' + query());
+    if (run !== compareRun) return;                                   // a newer setting is on its way
+    s = Object.fromEntries(result.map(r => [r.name, r]));
+    $('error').hidden = true;
+    paint(); showDay();
+  } catch (error) { if (run === compareRun) fail(error); }
+}
+
+/* calendar: one row a month, lined up by weekday; on phones, one column a month */
+function layOut() {
+  const box = $('calendar'), at = (node, month, slot) => {
+    node.style.gridRow = narrow.matches ? slot : month;
+    node.style.gridColumn = narrow.matches ? month + 1 : slot;
+  };
+  box.replaceChildren();
+  MONTHS.forEach((m, k) => at(add(box, 'span', narrow.matches ? m[0] : m, narrow.matches ? 'letter' : ''), k + 1, 1));
+  for (let k = 0; k < 37; k++) {
+    const letter = add(box, 'span', 'MTWTFSS'[k % 7], 'letter');
+    if (narrow.matches) { letter.style.gridColumn = 1; letter.style.gridRow = k + 2; } else at(letter, 13, k + 2);
+  }
+  cells = days.map((d, i) => {
+    const [y, m, n] = d.request.date.split('-').map(Number), offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+    const cell = add(box, 'button');
+    cell.type = 'button'; cell.dataset.i = i;
+    at(cell, m, offset + n + 1);
+    return cell;
+  });
+  const tip = add(box, 'div'); tip.id = 'tip'; tip.hidden = true;
+}
+
+function paint() {
+  if (!s) return;
+  cells.forEach((cell, i) => {
+    const v = extra(i);
+    cell.style.background = `var(--${shade(v)})`;
+    cell.setAttribute('aria-label', `${name(i)}, $${s.forecast.price[i]}, ${gain(v)}`);
+  });
+  const key = $('key'); key.replaceChildren();
+  add(key, 'span', '−5%');
+  for (const tone of ['l3', 'l2', 'l1', 'even', 'g1', 'g2', 'g3']) add(key, 'i').style.background = `var(--${tone})`;
+  add(key, 'span', `+5% vs $${usual()}`);
+
+  const total = v => 1 + v.gain_over_fixed, box = $('gains'); box.replaceChildren();
+  for (const [v, text] of [[total(s.forecast) - 1, `revenue vs $${usual()} every day`],
+                           [total(s.forecast) / total(s.best_single) - 1, `vs the best single price, $${s.best_single.price[0]}`]]) {
+    const item = add(box, 'span'); add(item, 'b', gain(v)); item.append(text);
+  }
+}
+
+/* the picked day */
+const SKY = {sunny: 'Sunny', overcast: 'Cloudy', rainy: 'Rainy', snow: 'Snow'};
+
+function list(id, rows) {
+  $(id).replaceChildren();
+  for (const [k, v] of rows) { const row = add($(id), 'div'); add(row, 'dt', k); add(row, 'dd', v); }
+}
+
+function showDay() {
+  if (!s) return;
+  const day = days[picked], r = day.request, weekend = [0, 6].includes(new Date(r.date + 'T12:00').getDay());
+  $('date').textContent = name(picked);
+  $('prev').disabled = picked === 0; $('next').disabled = picked === days.length - 1;
+  cells.forEach((c, i) => { c.setAttribute('aria-pressed', i === picked); c.tabIndex = i === picked ? 0 : -1; });
+  $('price').textContent = '$' + s.forecast.price[picked];
+  list('inputs', [['Forecast sky', SKY[r.fcst_outlook] + (r.fcst_windy ? ', windy' : '')],
+                  ['Forecast temperature', Math.round(r.fcst_temperature) + '°C'],
+                  ['Day', [r.holiday && 'Holiday', r.event && 'Tournament'].filter(Boolean).join(', ') || (weekend ? 'Weekend' : 'Weekday')]]);
+  list('facts', [['Forecast demand', pct(day.forecast)],
+                 [day.private_event ? 'Actual, private event' : 'Actual demand', pct(day.demand)],
+                 [`Revenue vs $${usual()}`, gain(extra(picked))]]);
+}
+
+function pick(i, focus) {
+  picked = Math.max(0, Math.min(days.length - 1, i));
+  showDay();
+  if (focus) cells[picked].focus();
+}
+
+/* events */
+$('toggle').onclick = () => { $('panel').hidden = !$('panel').hidden; $('toggle').setAttribute('aria-expanded', !$('panel').hidden); };
+$('panel').onsubmit = e => e.preventDefault();
+$('panel').oninput = () => { describe(); clearTimeout(timer); timer = setTimeout(update, 100); };
+$('shape').onclick = e => { if (e.target.value) { share = e.target.value === 'true'; describe(); update(); } };
+$('prev').onclick = () => pick(picked - 1);
+$('next').onclick = () => pick(picked + 1);
+$('calendar').onclick = e => { if (e.target.dataset.i) pick(+e.target.dataset.i); };
+$('calendar').onkeydown = e => {
+  const across = narrow.matches ? {ArrowUp: -1, ArrowDown: 1, ArrowLeft: -30, ArrowRight: 30} : {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -30, ArrowDown: 30};
+  if (across[e.key]) { e.preventDefault(); pick(picked + across[e.key], true); }
+};
+$('calendar').onpointerover = e => {
+  const tip = $('tip'), cell = e.target;
+  tip.hidden = !cell.dataset?.i || !s || e.pointerType === 'touch';
+  if (tip.hidden) return;
+  tip.textContent = `${name(+cell.dataset.i)}  $${s.forecast.price[cell.dataset.i]}  ${gain(extra(+cell.dataset.i))}`;
+  tip.style.left = Math.max(0, Math.min($('calendar').clientWidth - tip.offsetWidth, cell.offsetLeft + cell.offsetWidth / 2 - tip.offsetWidth / 2)) + 'px';
+  tip.style.top = cell.offsetTop - tip.offsetHeight - 6 + 'px';
+};
+$('calendar').onpointerleave = () => { $('tip').hidden = true; };
+narrow.onchange = () => { layOut(); paint(); showDay(); };
+
+/* start */
+for (const [id, v] of Object.entries(START)) $(id).value = v;         // browsers restore old slider positions
+describe();
+getJSON('/pricing/days').then(result => {
+  days = result;
+  picked = days.findIndex(d => d.request.date === '2023-05-04');      // a busy holiday
+  layOut();
+  return update();
+}).catch(fail);
+}
+</script>
+</body>
+</html>

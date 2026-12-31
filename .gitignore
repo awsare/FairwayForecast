@@ -12,3 +12,6 @@ mlflow.db
 .env
 mlflow.db
 .vscode/
+
+CLAUDE.md
+DESIGN.md

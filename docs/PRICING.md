@@ -8,7 +8,9 @@ Would setting each day's price from the forecast earn more than one fixed price?
 uv run python scripts/pricing.py
 ```
 
-It needs no setup beyond `uv sync`. The rule is in [src/fairwayforecast/pricing.py](../src/fairwayforecast/pricing.py).
+To explore the results in a browser, start the [API](API.md) and open `/pricing`.
+
+The script needs no setup beyond `uv sync`. The rule is in [src/fairwayforecast/pricing.py](../src/fairwayforecast/pricing.py).
 
 ## Assumptions
 

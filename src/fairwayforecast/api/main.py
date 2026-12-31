@@ -1,10 +1,12 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, RedirectResponse
 
+from fairwayforecast.api import pricing
 from fairwayforecast.api.forecast import get_history, get_model, get_model_version, request_features
-from fairwayforecast.api.schemas import ForecastRequest, ForecastResponse
+from fairwayforecast.api.schemas import (ForecastRequest, ForecastResponse, PastDay, PriceAssumptions, PriceResponse,
+                                         Strategy)
 
 app = FastAPI(
     title="FairwayForecast",
@@ -41,3 +43,30 @@ def forecast(request: ForecastRequest,
                             holiday_eve=bool(flags['holiday_eve']),
                             long_weekend=bool(flags['long_weekend']),
                             bridge_day=bool(flags['bridge_day']))
+
+
+@app.get("/pricing", include_in_schema=False)
+def pricing_page():
+    return FileResponse(pricing.PAGE)
+
+
+@app.get("/pricing/days")
+def pricing_days() -> list[PastDay]:
+    """The days of 2023: the forecast, the demand that turned up, and the request behind the forecast."""
+    return pricing.past_days()
+
+
+@app.get("/pricing/compare")
+def pricing_compare(assumptions: Annotated[PriceAssumptions, Query()]) -> list[Strategy]:
+    """What each pricing strategy would have earned over 2023, under a simulated price response."""
+    return pricing.compare(assumptions)
+
+
+@app.post("/price")
+def price(request: ForecastRequest,
+          assumptions: Annotated[PriceAssumptions, Query()],
+          history: Annotated[object, Depends(get_history)],
+          model: Annotated[object, Depends(get_model)]) -> PriceResponse:
+    """Forecast a day and suggest its price, under a simulated price response."""
+    predicted = forecast(request, history, model).predicted_crowdedness
+    return pricing.suggest_price(request.date, predicted, assumptions)

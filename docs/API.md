@@ -134,6 +134,32 @@ print(response.json())
 
 The `predicted_crowdedness` values in these examples are rounded, and will change when a new model is promoted.
 
+## Pricing
+
+How golfers react to price is **simulated**, because the data has no prices. See [PRICING.md](PRICING.md) for what is assumed.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /pricing` | An interactive page: a calendar of 2023, coloured by revenue gained or lost against a fixed price. Pick a day to see what set its price, or change the assumptions. |
+| `GET /pricing/compare` | What each pricing strategy would have earned over 2023. |
+| `GET /pricing/days` | Each day of 2023: its forecast, the demand that turned up, and the request behind the forecast. |
+| `POST /price` | Forecasts a day and suggests its price. Takes the same body as `/forecast`, and needs a production model too. |
+
+`/pricing/compare` and `/price` take these optional query parameters:
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `elasticity`, -3 to -0.1 | -1 | Percent change in demand per percent change in price, at the base price on an average day. |
+| `same_every_day` | false | Does a dollar more lose the same share of golfers every day (true), or the same number (false)? |
+| `base_price`, 20 to 200 | 50 | The price at which the course saw the demand in the data. |
+| `spread`, 0.05 to 0.5 | 0.3 | How far prices may move from `base_price`, as a share of it. |
+
+```bash
+curl 'http://127.0.0.1:8000/pricing/compare?elasticity=-1.5&base_price=60'
+```
+
+The page's 2023 forecasts and demand are in [days_2023.csv](../src/fairwayforecast/api/data/days_2023.csv). `scripts/pricing.py` writes that file, so rerun it if the forecasts change.
+
 ## Errors
 
 A bad request returns status 422, with the reason in `detail`.

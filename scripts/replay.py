@@ -17,11 +17,10 @@ from fairwayforecast.api.forecast import get_history
 from fairwayforecast.evaluate import difference_interval
 from fairwayforecast.models import load_params
 from fairwayforecast.paths import PROCESSED, ROOT
-from fairwayforecast.replay import MODEL, replay
+from fairwayforecast.replay import MODEL, NEW_YEAR_2024, replay
 
 LOG = PROCESSED / 'replay_2023.csv'
 RUNS = {'frozen': False, 'monthly': True}  # name -> retrain?
-NEW_YEAR_2024 = {pd.Timestamp('2024-01-01'): 1}  # known in advance, needed to forecast Dec 30 and 31
 
 mlflow.set_tracking_uri(f"sqlite:///{ROOT / 'mlflow.db'}")
 mlflow.set_experiment('replay')
