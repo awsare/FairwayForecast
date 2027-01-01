@@ -45,6 +45,14 @@ def test_defaults_match_the_published_results(client):
     assert get_average_demand() == pytest.approx(0.703, abs=0.0005)
 
 
+@pytest.mark.parametrize('same_every_day, expected', [(False, 1.4), (True, -0.3)])
+def test_gain_over_the_best_single_price_matches_the_readme(client, same_every_day, expected):
+    """README.md leads with the first, and shows the second as what happens if the assumption is wrong."""
+    s = compare(client, same_every_day=same_every_day)
+    gain = (1 + s['forecast']['gain_over_fixed']) / (1 + s['best_single']['gain_over_fixed']) - 1
+    assert round(100 * gain, 1) == expected
+
+
 def test_prices_stay_within_the_chosen_limits(client):
     s = compare(client, base_price=80, spread=0.1, elasticity=-2)
     assert set(s['fixed']['price']) == {80}
