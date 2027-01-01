@@ -12,7 +12,7 @@ app = FastAPI(
     title="FairwayForecast",
     description="Forecasts how crowded a golf course will be on a given day, "
                 "as a share of capacity from 0 to 1.",
-    version="0.1.0",
+    version="1.0.0",
 )
 
 
